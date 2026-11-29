@@ -1,13 +1,16 @@
+import java.util.*;
 public class Main {
     public static void main(String[] args){
-        SavingsAccount savingsAccount = new SavingsAccount(1500);
-        System.out.println("Savings Account Balance: " + savingsAccount.getBalance());
-        System.out.println("Savings Account Type: " + savingsAccount.getAccountType());
-        System.out.println("Savings Account Monthly Fee: " + savingsAccount.monthlyFee());
+        Notifier emailNotifier = new EmailNotifier();
+        Notifier smsNotifier = new SmsNotifier();
+        List<Account> accounts = new ArrayList<>();
+        accounts.add(new SavingsAccount(1000));
+        accounts.add(new CurrentAccount(500));
 
-        CurrentAccount currentAccount = new CurrentAccount(500);
-        System.out.println("Current Account Balance: " + currentAccount.getBalance());
-        System.out.println("Current Account Type: " + currentAccount.getAccountType());
-        System.out.println("Current Account Monthly Fee: " + currentAccount.monthlyFee());
+        for(Account account : accounts){
+            double monthlyFee = account.monthlyFee();
+            emailNotifier.send("Monthly fee for " + account.getAccountType() + " account: " + monthlyFee);
+            smsNotifier.send("Monthly fee for " + account.getAccountType() + " account: " + monthlyFee);
+        }
     }
 }
