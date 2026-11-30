@@ -1,5 +1,4 @@
 public class SavingsAccount extends Account {
-    @Override 
     public SavingsAccount(int balance) {
         super(balance, AccountType.SAVINGS);
     }

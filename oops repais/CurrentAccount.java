@@ -1,5 +1,4 @@
 public class CurrentAccount extends Account{
-    @Override
     public CurrentAccount(int balance) {
         super(balance, AccountType.CURRENT);
     }
