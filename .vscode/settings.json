@@ -1,3 +1,5 @@
 {
-    "java.project.sourcePaths": ["Java OOP core"]
+    "java.project.sourcePaths": [
+        "parking billing"
+    ]
 }
