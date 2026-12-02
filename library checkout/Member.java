@@ -1,9 +1,11 @@
 import java.util.*;
+
 public class Member {
+
     String name;
     List<Book> books;
 
-    public Member(String name){
+    public Member(String name) {
         this.name = name;
         this.books = new ArrayList<>();
     }
@@ -12,15 +14,33 @@ public class Member {
         return Collections.unmodifiableList(books);
     }
 
-    public void borrowBook(Book book) {
-        if (books.size() >= 3) {
-            throw new IllegalArgumentException("You can borrow max 3 books");
-        }
+    public boolean alreadyBorrowed(Book book) {
+
         for (Book borrowedBook : books) {
-            if (borrowedBook.getId() == book.getId()) {
-                throw new IllegalArgumentException("You already borrowed this book");
+            if (borrowedBook.getBookId() == book.getBookId()) {
+                return true;
             }
         }
+
+        return false;
+    }
+
+    public boolean hasBorrowed(Book book) {
+
+        for (Book borrowedBook : books) {
+            if (borrowedBook.getBookId() == book.getBookId()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void borrowBook(Book book) {
         books.add(book);
+    }
+
+    public void returnBook(Book book) {
+        books.remove(book);
     }
 }
