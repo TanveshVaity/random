@@ -1,3 +1,5 @@
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -12,19 +14,23 @@ public class Cart {
         this.discountPolicy = discountPolicy;
     }
 
-    public void addProduct(int privateId, int stock){
+    public void addProduct(int privateId, int qty){
         Product product = store.getProduct(privateId);
         if(product == null){
             throw new IllegalArgumentException("Product does not exist");
         }
-        if(stock > product.getStock()){
-            throw new IllegalArgumentException("You can not add product more than stock");
+        if(qty > product.getStock()){
+            throw new IllegalArgumentException("You can not add product more than qty");
         }
-        if(stock <= 0){
-            throw new IllegalArgumentException("You can add only one or more than one stock in cart");
+        if(qty <= 0){
+            throw new IllegalArgumentException("You can add only one or more than one qty in cart");
+        }
+        int existingQty = cart.getOrDefault(privateId, 0);
+        if (existingQty + qty > product.getStock()) {
+            throw new IllegalArgumentException("Cannot add product more than the stock");
         }
 
-        cart.put(privateId, stock);
+        cart.put(privateId, cart.getOrDefault(privateId, 0) + qty);
     }
 
     public void removeProduct(int privateId){
@@ -58,11 +64,11 @@ public class Cart {
     }
 
     public double totalPriceAfterDiscount(){
-        double price = 0;
-        for (Map.Entry<Integer, Integer> entry : cart.entrySet()) {
-            Product product = store.getProduct(entry.getKey());
-            price += (product.getPrice() * entry.getValue());
-        }
+        double price = totalPrice();
         return discountPolicy.apply(price);
+    }
+
+    public Map<Integer, Integer> getItems() {
+        return Collections.unmodifiableMap(cart);
     }
 }

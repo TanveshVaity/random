@@ -1,8 +1,8 @@
 public class Product {
-    int privateId;
-    String name;
-    double price;
-    int stock;
+    private final int privateId;
+    private final String name;
+    private final double price;
+    private final int stock;
 
     public Product(int privateId, String name, double price, int stock){
         this.privateId = privateId;
