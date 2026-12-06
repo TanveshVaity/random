@@ -1,64 +1,83 @@
 import java.util.List;
 
 public class Main {
-    public static void main(String[] args) {
-        testHourlyFee();
-        testParkingAndUnparking();
-        testValidation();
-        System.out.println("All tests passed");
-    }
+    static int passed = 0;
+    static int failed = 0;
 
-    private static void testHourlyFee() {
-        HourlyFee fee = new HourlyFee();
-        check(fee.fee(Vehicle.VehicleType.BIKE, 1) == 10, "bike hourly fee");
-        check(fee.fee(Vehicle.VehicleType.CAR, 3) == 60, "car hourly fee");
-        check(fee.fee(Vehicle.VehicleType.BIKE, 0) == 10, "minimum one hour");
-    }
-
-    private static void testParkingAndUnparking() {
-        Slot bikeSlot = new Slot(1, Vehicle.VehicleType.BIKE);
-        Slot carSlot = new Slot(2, Vehicle.VehicleType.CAR);
-        ParkingLot lot = new ParkingLot(List.of(bikeSlot, carSlot), new HourlyFee());
-
-        Ticket bikeTicket = lot.park(new Vehicle("BIKE-1", Vehicle.VehicleType.BIKE), 8);
-        Ticket carTicket = lot.park(new Vehicle("CAR-1", Vehicle.VehicleType.CAR), 10);
-
-        check(bikeTicket.getSlotId() == 1, "bike slot assignment");
-        check(carTicket.getSlotId() == 2, "car slot assignment");
-        check(!bikeSlot.isFree() && !carSlot.isFree(), "slots become occupied");
-        check(lot.unpark(bikeTicket.getTicketId(), 10) == 20, "bike parking fee");
-        check(lot.unpark(carTicket.getTicketId(), 11) == 20, "car minimum parking fee");
-        check(bikeSlot.isFree() && carSlot.isFree(), "slots become free");
-    }
-
-    private static void testValidation() {
-        ParkingLot lot = new ParkingLot(
-                List.of(new Slot(1, Vehicle.VehicleType.CAR)), new HourlyFee());
-        Vehicle car = new Vehicle("CAR-1", Vehicle.VehicleType.CAR);
-        Ticket ticket = lot.park(car, 5);
-
-        expectIllegalArgument(() -> lot.park(car, 6), "duplicate plate");
-        expectIllegalArgument(() -> lot.park(new Vehicle(" ", Vehicle.VehicleType.CAR), 6), "blank plate");
-        expectIllegalArgument(() -> lot.park(new Vehicle("CAR-2", Vehicle.VehicleType.BIKE), 6), "wrong type or full lot");
-        expectIllegalArgument(() -> lot.unpark(999, 6), "unknown ticket");
-        expectIllegalArgument(() -> lot.unpark(ticket.getTicketId(), 4), "exit before entry");
-
-        lot.unpark(ticket.getTicketId(), 6);
-        check(lot.park(new Vehicle("CAR-2", Vehicle.VehicleType.CAR), 7) != null, "slot reuse");
-    }
-
-    private static void check(boolean condition, String testName) {
-        if (!condition) {
-            throw new AssertionError("Failed: " + testName);
+    static void check(String name, boolean condition) {
+        if (condition) {
+            System.out.println("PASS  " + name);
+            passed++;
+        } else {
+            System.out.println("FAIL  " + name);
+            failed++;
         }
     }
 
-    private static void expectIllegalArgument(Runnable action, String testName) {
+    static void expectError(String name, Runnable code) {
         try {
-            action.run();
-            throw new AssertionError("Failed: " + testName);
-        } catch (IllegalArgumentException expected) {
-            // Expected validation failure.
+            code.run();
+            System.out.println("FAIL  " + name + " (no exception thrown)");
+            failed++;
+        } catch (IllegalArgumentException e) {
+            System.out.println("PASS  " + name + " -> " + e.getMessage());
+            passed++;
         }
+    }
+
+    static boolean same(double a, double b) {
+        return Math.abs(a - b) < 0.001;
+    }
+
+    static ParkingLot newLot() {
+        return new ParkingLot(
+                List.of(
+                        new Slot(1, Vehicle.VehicleType.BIKE),
+                        new Slot(2, Vehicle.VehicleType.CAR)),
+                new HourlyFee());
+    }
+
+    public static void main(String[] args) {
+        ParkingLot lot1 = newLot();
+        expectError("1 blank plate", () ->
+                lot1.park(new Vehicle("   ", Vehicle.VehicleType.CAR), 8));
+
+        ParkingLot lot2 = newLot();
+        Vehicle duplicate = new Vehicle("CAR-1", Vehicle.VehicleType.CAR);
+        lot2.park(duplicate, 8);
+        expectError("2 duplicate plate", () -> lot2.park(duplicate, 9));
+
+        ParkingLot lot3 = newLot();
+        lot3.park(new Vehicle("BIKE-1", Vehicle.VehicleType.BIKE), 8);
+        expectError("3 no free slot for vehicle type", () ->
+                lot3.park(new Vehicle("BIKE-2", Vehicle.VehicleType.BIKE), 9));
+
+        ParkingLot lot4 = newLot();
+        expectError("4 unknown ticket", () -> lot4.unpark(999, 10));
+
+        ParkingLot lot5 = newLot();
+        Ticket ticket5 = lot5.park(new Vehicle("CAR-5", Vehicle.VehicleType.CAR), 10);
+        expectError("5 exit before entry", () -> lot5.unpark(ticket5.getTicketId(), 9));
+        expectError("6 failed unpark keeps slot occupied", () ->
+                lot5.park(new Vehicle("CAR-CHECK", Vehicle.VehicleType.CAR), 11));
+
+        ParkingLot lot7 = newLot();
+        Ticket bikeTicket = lot7.park(new Vehicle("BIKE-7", Vehicle.VehicleType.BIKE), 8);
+        check("7 bike gets bike slot", bikeTicket.getSlotId() == 1);
+        check("8 bike ticket has correct plate", bikeTicket.getPlate().equals("BIKE-7"));
+        check("9 bike fee for two hours = 20", same(lot7.unpark(bikeTicket.getTicketId(), 10), 20));
+
+        ParkingLot lot10 = newLot();
+        Ticket carTicket = lot10.park(new Vehicle("CAR-10", Vehicle.VehicleType.CAR), 12);
+        check("10 car gets car slot", carTicket.getSlotId() == 2);
+        check("11 minimum car fee = 20", same(lot10.unpark(carTicket.getTicketId(), 12), 20));
+
+        ParkingLot lot12 = newLot();
+        Ticket first = lot12.park(new Vehicle("CAR-12", Vehicle.VehicleType.CAR), 8);
+        lot12.unpark(first.getTicketId(), 9);
+        Ticket second = lot12.park(new Vehicle("CAR-13", Vehicle.VehicleType.CAR), 10);
+        check("12 released slot can be reused", second.getSlotId() == first.getSlotId());
+
+        System.out.println("\n" + passed + " passed, " + failed + " failed");
     }
 }
