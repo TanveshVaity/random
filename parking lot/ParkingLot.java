@@ -18,10 +18,6 @@ public class ParkingLot {
         this.feePolicy = feePolicy;
     }
 
-    public ParkingLot(FeePolicy feePolicy, List<Slot> slots) {
-        this(slots, feePolicy);
-    }
-
     public Ticket park(Vehicle vehicle, int entryHour) {
         if (vehicle == null || vehicle.getPlate() == null || vehicle.getPlate().isBlank()
                 || vehicle.getType() == null || parkedPlates.contains(vehicle.getPlate())) {
